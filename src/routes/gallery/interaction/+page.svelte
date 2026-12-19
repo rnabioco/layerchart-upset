@@ -129,4 +129,21 @@
 		<CodeBlock html={examples.code["Set selection (controlled)"]} />
 		<p class="probe" aria-hidden="true" data-testid="set-ctrl-calls">{setCalls.join(',')}</p>
 	</section>
+
+	<section>
+		<h2>Links (href)</h2>
+		<p class="desc">
+			<code>href</code> turns a column into a real link: open it in a new tab, copy it, or click it to navigate (no selection).
+			Columns that return <code>undefined</code> stay selectable.
+		</p>
+		<div class="chart">
+			<UpSet
+				{data}
+				sets={genres}
+				minSize={8}
+				href={(i) => (i.degree > 1 ? `#intersection/${encodeURIComponent(i.id)}` : undefined)}
+			/>
+		</div>
+		<CodeBlock html={examples.code["Links (href)"]} />
+	</section>
 </div>
