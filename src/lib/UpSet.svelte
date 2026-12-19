@@ -172,6 +172,13 @@
 		 * that was selected before (null if none, or if it is no longer among the intersections).
 		 */
 		onselect?: (selected: Intersection<T> | null, previous: Intersection<T> | null) => void;
+		/**
+		 * Link target per intersection. A returned URL turns that column (its bar and its matrix dots) into a real
+		 * `<a href>`: it can be opened in a new tab or copied, and clicking or pressing Enter/Space on the bar
+		 * navigates instead of selecting (`onselect` is not called). Return `null`/`undefined` to leave a column
+		 * as a plain selectable one.
+		 */
+		href?: (intersection: Intersection<T>) => string | null | undefined;
 		/** Bindable id of the selected intersection. */
 		selected?: string | null;
 		/** Bindable scale of the size bars: `linear` (default), `log`, or `symlog` (shows 0). Drives both panels. */
@@ -246,6 +253,7 @@
 		showExpected = false,
 		stripes = true,
 		onselect,
+		href,
 		selected = $bindable(null),
 		controlled = false,
 		selectedSet = $bindable(null),
@@ -541,6 +549,8 @@
 		return text;
 	};
 
+	const hrefOf = (i: Intersection<T>) => href?.(i) || undefined;
+
 	function select(i: Intersection<T>) {
 		const previous = result.intersections.find((d) => d.id === selected) ?? null;
 		const next = selected === i.id ? null : i.id;
@@ -688,7 +698,11 @@
 			selector: '[data-upset-bar]',
 			prev: 'ArrowLeft',
 			next: 'ArrowRight',
-			activate: () => select(i),
+			activate: () => {
+				const url = hrefOf(i);
+				if (url) window.location.assign(url);
+				else select(i);
+			},
 			clear: clearAll
 		});
 	}
@@ -824,33 +838,43 @@
 						{@const isSel = selected === d.id}
 						{@const fill = colorOf(d)}
 						{@const label = describe(d)}
-						<Rect
-							{x}
-							{y}
-							width={xs.bandwidth()}
-							height={Math.max(0, context.height - y)}
-							{fill}
-							fillOpacity={stackData ? 0 : opacity(d.id)}
-							stroke={isSel ? 'currentColor' : 'none'}
-							strokeWidth={isSel ? 2 : 0}
-							corners={[barRadius, barRadius, 0, 0]}
-							class="clickable upset-bar {themed(fill, isSel ? 'upset-bar-selected' : 'upset-bar-fill')}"
-							role="button"
-							tabindex={d.id === tabBarId ? 0 : -1}
-							aria-label={label}
-							aria-pressed={isSel}
-							data-upset-bar=""
-							data-id={d.id}
-							data-n={d.size}
-							data-tip={label}
-							onclick={() => select(d)}
-							onkeydown={(e: KeyboardEvent) => barKeydown(e, d)}
-							onfocus={(e: FocusEvent) => barFocus(d, e)}
-							onblur={barBlur}
-							onpointerenter={(e: PointerEvent) => enter(d, e)}
-							onpointermove={(e: PointerEvent) => tipAtPointer(intersectionCtx(d), e)}
-							onpointerleave={leave}
-						/>
+						{@const url = hrefOf(d)}
+						{#snippet bar()}
+							<Rect
+								{x}
+								{y}
+								width={xs.bandwidth()}
+								height={Math.max(0, context.height - y)}
+								{fill}
+								fillOpacity={stackData ? 0 : opacity(d.id)}
+								stroke={isSel ? 'currentColor' : 'none'}
+								strokeWidth={isSel ? 2 : 0}
+								corners={[barRadius, barRadius, 0, 0]}
+								class="clickable upset-bar {themed(fill, isSel ? 'upset-bar-selected' : 'upset-bar-fill')}"
+								role={url ? 'link' : 'button'}
+								tabindex={d.id === tabBarId ? 0 : -1}
+								aria-label={label}
+								aria-pressed={url ? undefined : isSel}
+								data-upset-bar=""
+								data-id={d.id}
+								data-n={d.size}
+								data-tip={label}
+								onclick={url ? undefined : () => select(d)}
+								onkeydown={(e: KeyboardEvent) => barKeydown(e, d)}
+								onfocus={(e: FocusEvent) => barFocus(d, e)}
+								onblur={barBlur}
+								onpointerenter={(e: PointerEvent) => enter(d, e)}
+								onpointermove={(e: PointerEvent) => tipAtPointer(intersectionCtx(d), e)}
+								onpointerleave={leave}
+							/>
+						{/snippet}
+						{#if url}
+							<svelte:element this={'a'} xmlns="http://www.w3.org/2000/svg" href={url} tabindex="-1" class="upset-link">
+								{@render bar()}
+							</svelte:element>
+						{:else}
+							{@render bar()}
+						{/if}
 						{#if stackData}
 							{@const segs = stackData.segments.get(d.id) ?? []}
 							{#each segs as seg, k (seg.category)}
@@ -1089,14 +1113,16 @@
 						{@const rows = d.sets.map((s) => setNames.indexOf(s))}
 						{@const top = Math.min(...rows)}
 						{@const bottom = Math.max(...rows)}
+						{@const url = hrefOf(d)}
 						<!-- Mouse target only: the focusable control for each column is its bar. -->
+						{#snippet column()}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 						<Group
 							class="clickable"
 							aria-hidden="true"
 							data-upset-column={d.id}
 							opacity={opacity(d.id)}
-							onclick={() => select(d)}
+							onclick={url ? undefined : () => select(d)}
 							onpointerenter={(e: PointerEvent) => enter(d, e)}
 							onpointermove={(e: PointerEvent) => tipAtPointer(intersectionCtx(d), e)}
 							onpointerleave={leave}
@@ -1123,6 +1149,14 @@
 								/>
 							{/each}
 						</Group>
+						{/snippet}
+						{#if url}
+							<svelte:element this={'a'} xmlns="http://www.w3.org/2000/svg" href={url} tabindex="-1" aria-hidden="true" class="upset-link">
+								{@render column()}
+							</svelte:element>
+						{:else}
+							{@render column()}
+						{/if}
 					{/each}
 				</Layer>
 			{/snippet}
