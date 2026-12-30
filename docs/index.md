@@ -85,6 +85,7 @@ Each bar is a `role="button"` with `aria-label`, `aria-pressed`, and is a Tab st
 | `keepItems` | `true` | `false` leaves each intersection's `items` empty, for large inputs where only counts matter |
 | `controlled` | `false` | owner holds the interactive state: clicks, Enter/Space, Esc, set selection and the scale toggle only call their callbacks; `selected`, `selectedSet` and `scale` are never assigned internally |
 | `onselect(selected, previous)` | | called on every selection change; `previous` is the intersection that was selected before (or cleared), `null` if none |
+| `href(intersection)` | | returns a URL (or `null`/`undefined`) per intersection. A returned URL makes that column's bar and matrix dots a real `<a href>`: right-click, middle-click and copy-link work, and a click or Enter/Space on the bar navigates instead of selecting (`onselect` is not called). Columns without a URL stay selectable |
 | `onresult({ shown, total, hidden })` | | called when the result changes; `total` counts intersections before `limit` and the size/degree filters |
 | `footer` (snippet) | | rendered below the plot with `{ shown, total, hidden }`, e.g. "the largest N of M combinations are drawn" |
 | `intersectionsTotal` | | precomputed input: how many intersections existed before you truncated the list (defaults to its length) |
